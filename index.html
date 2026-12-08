@@ -3,93 +3,90 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>中心極限定理 (CLT) アニメーションシミュレーター</title>
+    <title>中心極限定理（ちゅうしんきょくげんていり）シミュレーター</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- D3.js -->
     <script src="https://d3js.org/d3.v7.min.js"></script>
     <style>
-        body { font-family: 'Inter', sans-serif; }
+        body { font-family: 'Hiragino Sans', 'Meiryo', 'Inter', sans-serif; }
         .anim-dot {
-            position: fixed;
+            position: absolute;
             border-radius: 50%;
             pointer-events: none;
             z-index: 50;
-            transform: translate(-50%, -50%); /* 中心基準で配置 */
+            transform: translate(-50%, -50%);
         }
-        
-        /* スライダーのカスタムスタイル */
-        input[type=range] {
-            -webkit-appearance: none;
-            width: 100%;
-            background: transparent;
-        }
-        input[type=range]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            height: 16px;
-            width: 16px;
-            border-radius: 50%;
-            background: #3b82f6;
-            cursor: pointer;
-            margin-top: -6px;
-        }
-        input[type=range]::-webkit-slider-runnable-track {
-            width: 100%;
-            height: 4px;
-            cursor: pointer;
-            background: #cbd5e1;
-            border-radius: 2px;
-        }
-        input[type=range]:focus { outline: none; }
-        
-        .axis-label { font-size: 12px; fill: #64748b; }
+        .axis-label { font-size: 12px; fill: #64748b; font-weight: 500; }
         .axis path, .axis line { stroke: #cbd5e1; }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
     <!-- ヘッダー -->
-    <header class="bg-blue-600 text-white shadow-md p-4">
-        <div class="max-w-7xl mx-auto flex items-center justify-between">
-            <h1 class="text-xl font-bold tracking-tight">中心極限定理 (CLT) インタラクティブ・シミュレーター</h1>
+    <header class="bg-blue-600 text-white shadow-md px-4 py-3">
+        <div class="max-w-[1360px] mx-auto flex flex-wrap items-center justify-between gap-2">
+            <h1 class="text-lg md:text-xl font-bold tracking-tight">中心極限定理（ちゅうしんきょくげんていり）シミュレーター</h1>
+            <span class="text-xs bg-blue-700/80 px-3 py-1 rounded-full text-blue-100">データをいくつか選んで「平均」をとる実験</span>
         </div>
     </header>
 
     <!-- メインコンテンツ -->
-    <main class="flex-grow max-w-[1400px] mx-auto w-full p-4 flex flex-col gap-4">
+    <main id="app-main" class="relative flex-grow max-w-[1360px] mx-auto w-full p-4 flex flex-col gap-4">
         
         <!-- コントロールパネル -->
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-center gap-6">
-            <div class="flex-1 min-w-[200px]">
-                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">母集団の分布 (Population)</label>
-                <select id="dist-select" class="w-full border-slate-300 rounded-md shadow-sm p-2 bg-slate-50 border focus:ring-blue-500 focus:border-blue-500 text-sm">
-                    <option value="uniform">一様分布 (Uniform)</option>
-                    <option value="normal">正規分布 (Normal)</option>
-                    <option value="exponential">指数分布 (Exponential)</option>
-                    <option value="bimodal">双峰性分布 (Bimodal)</option>
-                    <option value="ushaped">U字型分布 (U-shaped)</option>
-                    <option value="poisson">ポアソン分布 (Poisson)</option>
-                </select>
-            </div>
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+                <!-- 元のデータの分布 -->
+                <div class="lg:col-span-5">
+                    <label for="dist-select" class="block text-xs font-bold text-slate-600 mb-1">
+                        1. 元のデータの形（母集団の分布）
+                    </label>
+                    <select id="dist-select" class="w-full border-slate-300 rounded-lg shadow-sm p-2.5 bg-slate-50 border focus:ring-blue-500 focus:border-blue-500 text-sm">
+                        <option value="uniform">平ら・どこも同じ出やすさ（一様分布）｜例：ルーレット</option>
+                        <option value="exponential">左に片寄り（指数分布）｜例：レジの待ち時間</option>
+                        <option value="bimodal">フタコブラクダ型（双峰性分布）｜例：二極化したテスト</option>
+                        <option value="ushaped">U字型・両極端（U字型分布）｜例：賛否が分かれるアンケート</option>
+                        <option value="poisson">飛び飛びの整数（ポアソン分布）｜例：1時間の来客数</option>
+                        <option value="normal">釣鐘型・左右対称（正規分布）｜例：身長やテストの点数</option>
+                    </select>
+                </div>
 
-            <div class="flex-1 min-w-[200px]">
-                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">サンプルサイズ (n)</label>
-                <select id="n-select" class="w-full border-slate-300 rounded-md shadow-sm p-2 bg-slate-50 border focus:ring-blue-500 focus:border-blue-500 text-sm">
-                    <option value="1">1</option>
-                    <option value="5" selected>5</option>
-                    <option value="10">10</option>
-                    <option value="50">50</option>
-                    <option value="100">100</option>
-                    <option value="500">500</option>
-                    <option value="1000">1000</option>
-                </select>
-            </div>
+                <!-- 1回に選ぶ個数（サンプルサイズ） -->
+                <div class="lg:col-span-2">
+                    <label for="n-select" class="block text-xs font-bold text-slate-600 mb-1">
+                        2. 選ぶ個数（サンプルサイズ）
+                    </label>
+                    <select id="n-select" class="w-full border-slate-300 rounded-lg shadow-sm p-2.5 bg-slate-50 border focus:ring-blue-500 focus:border-blue-500 text-sm font-bold text-blue-700">
+                        <option value="1">1個（そのまま）</option>
+                        <option value="2">2個（2個の平均）</option>
+                        <option value="5" selected>5個（5個の平均）</option>
+                        <option value="30">30個（30個の平均）</option>
+                    </select>
+                </div>
 
-            <div class="flex-[2] min-w-[300px] flex flex-wrap gap-2 items-end">
-                <button id="btn-draw-1" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium py-2 px-3 rounded shadow transition disabled:opacity-50">1回抽出</button>
-                <button id="btn-draw-100" class="flex-1 bg-slate-700 hover:bg-slate-800 text-white text-sm font-medium py-2 px-3 rounded shadow transition disabled:opacity-50">100回抽出</button>
-                <button id="btn-draw-1000" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium py-2 px-3 rounded shadow transition disabled:opacity-50">1000回抽出</button>
-                <button id="btn-reset" class="bg-red-100 hover:bg-red-200 text-red-700 text-sm font-medium py-2 px-4 rounded transition disabled:opacity-50">リセット</button>
+                <!-- 抽出ボタン群 -->
+                <div class="lg:col-span-5 flex flex-wrap gap-2.5 items-center">
+                    <button id="btn-draw-1" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold py-2.5 px-4 rounded-lg shadow-sm transition disabled:opacity-50">
+                        1回抽出
+                    </button>
+
+                    <!-- 連続抽出 + 回数選択 -->
+                    <div class="inline-flex rounded-lg shadow-sm">
+                        <button id="btn-play-toggle" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold py-2.5 px-4 rounded-l-lg transition min-w-[120px]">
+                            ▶ 連続抽出
+                        </button>
+                        <select id="repeat-select" aria-label="連続抽出の回数" class="bg-indigo-700 text-white text-xs font-bold px-2.5 py-2.5 rounded-r-lg border-l border-indigo-500 focus:outline-none cursor-pointer disabled:opacity-70">
+                            <option value="10" selected>10回連続</option>
+                            <option value="50">50回連続</option>
+                            <option value="100">100回連続</option>
+                        </select>
+                    </div>
+
+                    <button id="btn-reset" class="ml-auto bg-red-100 hover:bg-red-200 text-red-700 text-sm font-medium py-2.5 px-4 rounded-lg transition">
+                        リセット
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -98,92 +95,139 @@
             
             <!-- 左パネル: 母集団 -->
             <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-col relative">
-                <h2 class="text-center font-bold text-slate-700 mb-2">① 母集団の分布 (Population)</h2>
-                <p class="text-xs text-center text-slate-500 mb-4">ここから <span id="label-n" class="font-bold text-blue-600">5</span> 個のデータをランダムに抽出します</p>
-                <div id="chart-left" class="flex-grow w-full h-[400px] relative"></div>
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2 mb-2">
+                    <h2 class="font-bold text-slate-700">① 元のデータの分布（母集団）</h2>
+                    <div class="flex items-center gap-2 text-xs">
+                        <span class="text-slate-600 hidden sm:inline">
+                            <span class="text-amber-500 font-bold">▼</span>選んだデータ（標本） / <span class="text-fuchsia-600 font-bold">◆</span>今回の平均（標本平均）
+                        </span>
+                        <span class="bg-blue-50 text-blue-700 px-2.5 py-1 rounded-full font-bold">
+                            1回に <span id="label-n">5</span> 個選ぶ
+                        </span>
+                    </div>
+                </div>
+                
+                <!-- 元のデータの数値 -->
+                <div class="bg-slate-50 rounded-lg p-2.5 mb-1 text-center border border-slate-100">
+                    <div class="text-xs text-slate-500">元の全体の平均（母平均）</div>
+                    <div id="pop-mu" class="text-base font-bold text-blue-600">50.0</div>
+                </div>
+
+                <div class="text-[11px] text-slate-400 text-right mb-1 min-h-[16px]">
+                    ※ 抽出すると、選んだ点をつなぐシーソーの支点（▲）に平均が集まります
+                </div>
+
+                <div id="chart-left" class="flex-grow w-full min-h-[340px] relative"></div>
             </div>
 
             <!-- 右パネル: 標本平均 -->
             <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-col relative">
-                <h2 class="text-center font-bold text-slate-700 mb-2">② 標本平均の分布 (Sample Means)</h2>
-                <div class="text-xs text-center text-slate-500 mb-4 flex justify-center gap-4">
-                    <span>抽出回数: <span id="stat-count" class="font-bold text-emerald-600">0</span></span>
-                    <span class="flex items-center gap-1"><div class="w-3 h-1 bg-red-500"></div> 理論上の正規分布</span>
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2 mb-2">
+                    <h2 class="font-bold text-slate-700">② 集まった平均の分布（標本平均の分布）</h2>
+                    <div class="flex items-center gap-2 text-xs">
+                        <span class="bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full font-bold">
+                            実験回数（試行回数）: <span id="stat-count">0</span> 回
+                        </span>
+                        <button id="btn-snapshot" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-2.5 py-1 rounded border border-slate-300 transition disabled:opacity-40" title="今のグラフを画面の下に並べて保存します">
+                            📌 比較用に保存
+                        </button>
+                    </div>
                 </div>
-                <div id="chart-right" class="flex-grow w-full h-[400px] relative"></div>
+
+                <!-- 標本平均の数値 -->
+                <div class="grid grid-cols-2 gap-2 bg-slate-50 rounded-lg p-2.5 mb-1 text-center border border-slate-100">
+                    <div>
+                        <div class="text-xs text-slate-500">集まった平均の真ん中（標本平均の平均）</div>
+                        <div id="sample-mean-val" class="text-base font-bold text-emerald-600">-</div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-500">散らばり具合（標準偏差）</div>
+                        <div id="sample-sd-val" class="text-base font-bold text-slate-700">-</div>
+                    </div>
+                </div>
+
+                <!-- 凡例バー -->
+                <div class="flex items-center justify-end gap-4 text-[11px] text-slate-500 mb-1 min-h-[16px]">
+                    <span id="legend-ghost" class="flex items-center gap-1">
+                        <span class="inline-block w-4 border-t-2 border-dotted border-slate-400"></span> 元のデータの形（母集団）
+                    </span>
+                </div>
+
+                <div id="chart-right" class="flex-grow w-full min-h-[340px] relative"></div>
             </div>
 
         </div>
+
+        <!-- スナップショット比較エリア -->
+        <section id="snapshots-section" class="hidden bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-bold text-slate-700 flex items-center gap-2">
+                    <span>📌 実験結果の比較メモ</span>
+                    <span class="text-xs font-normal text-slate-500">（最大4つまで並べて、形や散らばり具合を比べられます）</span>
+                </h3>
+                <button id="btn-clear-snapshots" class="text-xs text-slate-500 hover:text-red-600 underline">すべて消す</button>
+            </div>
+            <div id="snapshots-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+        </section>
+
     </main>
 
     <script>
-        // --- 統計分布の定義 ---
-        // 定義域は全て [0, 1] に正規化しています。
+        // --- データの形（確率分布）の定義 ---
         const distributions = {
             uniform: {
-                domain: [0, 1],
-                mu: 0.5,
-                sigma: Math.sqrt(1/12),
-                pdf: (x) => (x >= 0 && x <= 1) ? 1 : 0,
-                gen: () => Math.random()
-            },
-            normal: {
-                domain: [0, 1],
-                mu: 0.5,
-                sigma: 0.15,
-                pdf: (x) => {
-                    const factor = 1 / (0.15 * Math.sqrt(2 * Math.PI));
-                    return factor * Math.exp(-Math.pow(x - 0.5, 2) / (2 * 0.15 * 0.15));
-                },
-                gen: () => {
-                    // Box-Muller transform
-                    let u1 = Math.random(), u2 = Math.random();
-                    let z = Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
-                    return 0.5 + 0.15 * z;
-                }
+                shortName: '平ら（一様分布）',
+                domain: [0, 100],
+                discrete: false,
+                mu: 50,
+                pdf: (x) => (x >= 0 && x <= 100) ? 1 / 100 : 0,
+                gen: () => Math.random() * 100
             },
             exponential: {
-                domain: [0, 5],
-                mu: 1,
-                sigma: 1,
-                pdf: (x) => (x >= 0) ? Math.exp(-x) : 0,
-                gen: () => -Math.log(1 - Math.random())
+                shortName: '左に片寄り（指数分布）',
+                domain: [0, 100],
+                discrete: false,
+                mu: 20,
+                pdf: (x) => (x >= 0) ? (1 / 20) * Math.exp(-x / 20) : 0,
+                gen: () => -20 * Math.log(1 - Math.random())
             },
             bimodal: {
-                domain: [0, 1],
-                mu: 0.5,
-                sigma: Math.sqrt(0.05),
+                shortName: 'フタコブラクダ型（双峰性分布）',
+                domain: [0, 100],
+                discrete: false,
+                mu: 50,
                 pdf: (x) => {
-                    const f1 = (1 / (0.1 * Math.sqrt(2 * Math.PI))) * Math.exp(-Math.pow(x - 0.3, 2) / (2 * 0.01));
-                    const f2 = (1 / (0.1 * Math.sqrt(2 * Math.PI))) * Math.exp(-Math.pow(x - 0.7, 2) / (2 * 0.01));
+                    const f1 = (1 / (10 * Math.sqrt(2 * Math.PI))) * Math.exp(-Math.pow(x - 25, 2) / 200);
+                    const f2 = (1 / (10 * Math.sqrt(2 * Math.PI))) * Math.exp(-Math.pow(x - 75, 2) / 200);
                     return 0.5 * f1 + 0.5 * f2;
                 },
                 gen: () => {
-                    let u1 = Math.random(), u2 = Math.random();
+                    let u1 = Math.random() || 1e-10, u2 = Math.random();
                     let z = Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
-                    return (Math.random() < 0.5 ? 0.3 : 0.7) + 0.1 * z;
+                    return (Math.random() < 0.5 ? 25 : 75) + 10 * z;
                 }
             },
             ushaped: {
-                domain: [0, 1],
-                mu: 0.5,
-                sigma: Math.sqrt(0.125),
+                shortName: 'U字型・両極端（U字型分布）',
+                domain: [0, 100],
+                discrete: false,
+                mu: 50,
                 pdf: (x) => {
-                    if (x <= 0.01) x = 0.01;
-                    if (x >= 0.99) x = 0.99;
-                    return 1 / (Math.PI * Math.sqrt(x * (1 - x)));
+                    const u = Math.min(0.99, Math.max(0.01, x / 100));
+                    return (1 / 100) * (1 / (Math.PI * Math.sqrt(u * (1 - u))));
                 },
-                gen: () => Math.pow(Math.sin(Math.random() * Math.PI / 2), 2)
+                gen: () => 100 * Math.pow(Math.sin(Math.random() * Math.PI / 2), 2)
             },
             poisson: {
+                shortName: '飛び飛びの整数（ポアソン分布）',
                 domain: [0, 15],
+                discrete: true,
                 mu: 5,
-                sigma: Math.sqrt(5),
                 pdf: (x) => {
                     let k = Math.round(x);
                     if (k < 0) return 0;
                     let fact = 1;
-                    for(let i=2; i<=k; i++) fact *= i;
+                    for (let i = 2; i <= k; i++) fact *= i;
                     return Math.exp(-5) * Math.pow(5, k) / fact;
                 },
                 gen: () => {
@@ -196,6 +240,21 @@
                     } while (p > L);
                     return k - 1;
                 }
+            },
+            normal: {
+                shortName: '釣鐘型・左右対称（正規分布）',
+                domain: [0, 100],
+                discrete: false,
+                mu: 50,
+                pdf: (x) => {
+                    const factor = 1 / (15 * Math.sqrt(2 * Math.PI));
+                    return factor * Math.exp(-Math.pow(x - 50, 2) / 450);
+                },
+                gen: () => {
+                    let u1 = Math.random() || 1e-10, u2 = Math.random();
+                    let z = Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
+                    return 50 + 15 * z;
+                }
             }
         };
 
@@ -204,12 +263,16 @@
             distType: 'uniform',
             n: 5,
             sampleMeans: [],
-            isAnimating: false,
-            bins: 50 // ヒストグラムのビン数
+            lastDraw: null, // { samples: number[], mean: number }
+            isPlaying: false,
+            isSingleAnimating: false,
+            animationToken: 0,
+            bins: 35, // 100回の実験でもきれいな山型が見える分割数
+            snapshots: []
         };
 
         // --- D3 グラフ設定 ---
-        const margin = { top: 20, right: 20, bottom: 40, left: 50 };
+        const margin = { top: 28, right: 20, bottom: 34, left: 36 };
         let widthLeft, heightLeft, widthRight, heightRight;
         let svgLeft, svgRight;
         let xScaleL, yScaleL, xScaleR, yScaleR;
@@ -228,29 +291,69 @@
                 resetData();
             });
             
-            const nSelect = document.getElementById('n-select');
-            nSelect.addEventListener('change', (e) => {
-                state.n = parseInt(e.target.value);
+            document.getElementById('n-select').addEventListener('change', (e) => {
+                state.n = parseInt(e.target.value, 10);
                 document.getElementById('label-n').textContent = state.n;
-                resetData(); // nが変わると理論分布が変わるためリセット
+                resetData();
             });
 
-            document.getElementById('btn-draw-1').addEventListener('click', () => drawSamplesAnimated(1));
-            document.getElementById('btn-draw-100').addEventListener('click', () => drawSamplesInstant(100));
-            document.getElementById('btn-draw-1000').addEventListener('click', () => drawSamplesInstant(1000));
+            document.getElementById('btn-draw-1').addEventListener('click', () => {
+                stopContinuousPlay();
+                runAnimatedDraw(1);
+            });
+
+            document.getElementById('btn-play-toggle').addEventListener('click', () => {
+                if (state.isPlaying) {
+                    stopContinuousPlay();
+                } else {
+                    startContinuousPlay();
+                }
+            });
+
             document.getElementById('btn-reset').addEventListener('click', resetData);
+
+            // スナップショット機能
+            document.getElementById('btn-snapshot').addEventListener('click', saveSnapshot);
+            document.getElementById('btn-clear-snapshots').addEventListener('click', () => {
+                state.snapshots = [];
+                renderSnapshots();
+            });
+        }
+
+        function cleanupAnimations() {
+            state.animationToken++;
+            state.isSingleAnimating = false;
+            document.querySelectorAll('.anim-dot').forEach(el => el.remove());
+            document.getElementById('btn-draw-1').disabled = false;
+            document.getElementById('repeat-select').disabled = false;
+        }
+
+        function startContinuousPlay() {
+            cleanupAnimations();
+            state.isPlaying = true;
+            const repeatCount = parseInt(document.getElementById('repeat-select').value, 10);
+            const btn = document.getElementById('btn-play-toggle');
+            btn.textContent = '⏸ 一時停止';
+            btn.className = 'bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold py-2.5 px-4 rounded-l-lg transition min-w-[120px]';
+            document.getElementById('btn-draw-1').disabled = true;
+            document.getElementById('repeat-select').disabled = true;
+            runAnimatedDraw(repeatCount);
+        }
+
+        function stopContinuousPlay() {
+            state.isPlaying = false;
+            cleanupAnimations();
+            const btn = document.getElementById('btn-play-toggle');
+            btn.textContent = '▶ 連続抽出';
+            btn.className = 'bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold py-2.5 px-4 rounded-l-lg transition min-w-[120px]';
         }
 
         function resetData() {
+            stopContinuousPlay();
             state.sampleMeans = [];
-            document.getElementById('stat-count').textContent = '0';
+            state.lastDraw = null;
+            updateStatsDisplay();
             updateAll();
-        }
-
-        function setButtonsState(disabled) {
-            state.isAnimating = disabled;
-            const buttons = document.querySelectorAll('button, select, input');
-            buttons.forEach(btn => btn.disabled = disabled);
         }
 
         // --- D3 グラフの構築 ---
@@ -258,8 +361,8 @@
             // 左チャート (母集団)
             d3.select('#chart-left').selectAll('*').remove();
             const containerL = document.getElementById('chart-left');
-            widthLeft = containerL.clientWidth - margin.left - margin.right;
-            heightLeft = containerL.clientHeight - margin.top - margin.bottom;
+            widthLeft = Math.max(200, containerL.clientWidth - margin.left - margin.right);
+            heightLeft = Math.max(230, containerL.clientHeight - margin.top - margin.bottom);
 
             svgLeft = d3.select('#chart-left')
                 .append('svg')
@@ -268,21 +371,39 @@
                 .append('g')
                 .attr('transform', `translate(${margin.left},${margin.top})`);
 
-            xScaleL = d3.scaleLinear().domain([0, 1]).range([0, widthLeft]);
-            yScaleL = d3.scaleLinear().range([heightLeft, 0]); // Domain is set dynamically
+            xScaleL = d3.scaleLinear().domain([0, 100]).range([0, widthLeft]);
+            yScaleL = d3.scaleLinear().range([heightLeft, 0]);
 
-            svgLeft.append('g').attr('class', 'x-axis axis')
-                .attr('transform', `translate(0,${heightLeft})`)
-                .call(d3.axisBottom(xScaleL));
-            svgLeft.append('g').attr('class', 'y-axis axis');
+            svgLeft.append('g').attr('class', 'x-axis axis').attr('transform', `translate(0,${heightLeft})`);
+            svgLeft.append('g').attr('class', 'y-axis axis')
+                .append('line').attr('x1', 0).attr('x2', 0).attr('y1', 0).attr('y2', heightLeft).attr('stroke', '#cbd5e1');
+
             svgLeft.append('path').attr('class', 'pop-area');
             svgLeft.append('path').attr('class', 'pop-line');
+            svgLeft.append('g').attr('class', 'discrete-group');
+
+            // 元の平均（母平均）の基準線（左）
+            svgLeft.append('line').attr('class', 'mu-line-left')
+                .attr('stroke', '#2563eb').attr('stroke-width', 1.6).attr('stroke-dasharray', '4 3');
+            svgLeft.append('text').attr('class', 'mu-label-left')
+                .attr('fill', '#2563eb').attr('font-size', '11px').attr('font-weight', 'bold').attr('text-anchor', 'middle');
+
+            // シーソーの支点・抽出マーカー用レイヤー
+            svgLeft.append('g').attr('class', 'last-sample-markers');
+
+            svgLeft.append('text')
+                .attr('transform', 'rotate(-90)')
+                .attr('y', -16)
+                .attr('x', -heightLeft / 2)
+                .attr('text-anchor', 'middle')
+                .attr('class', 'axis-label')
+                .text('出やすさ（山の高さ） →');
 
             // 右チャート (標本平均)
             d3.select('#chart-right').selectAll('*').remove();
             const containerR = document.getElementById('chart-right');
-            widthRight = containerR.clientWidth - margin.left - margin.right;
-            heightRight = containerR.clientHeight - margin.top - margin.bottom;
+            widthRight = Math.max(200, containerR.clientWidth - margin.left - margin.right);
+            heightRight = Math.max(230, containerR.clientHeight - margin.top - margin.bottom);
 
             svgRight = d3.select('#chart-right')
                 .append('svg')
@@ -291,287 +412,575 @@
                 .append('g')
                 .attr('transform', `translate(${margin.left},${margin.top})`);
 
-            xScaleR = d3.scaleLinear().domain([0, 1]).range([0, widthRight]);
+            xScaleR = d3.scaleLinear().domain([0, 100]).range([0, widthRight]);
             yScaleR = d3.scaleLinear().range([heightRight, 0]);
 
-            svgRight.append('g').attr('class', 'x-axis axis')
-                .attr('transform', `translate(0,${heightRight})`)
-                .call(d3.axisBottom(xScaleR));
-            svgRight.append('g').attr('class', 'y-axis axis');
+            svgRight.append('g').attr('class', 'x-axis axis').attr('transform', `translate(0,${heightRight})`);
+            svgRight.append('g').attr('class', 'y-axis axis')
+                .append('line').attr('x1', 0).attr('x2', 0).attr('y1', 0).attr('y2', heightRight).attr('stroke', '#cbd5e1');
+
+            // 元のデータの形（ゴースト曲線）
+            svgRight.append('path').attr('class', 'ghost-pop-line');
+
+            // ヒストグラムのバー
             svgRight.append('g').attr('class', 'bars-group');
-            svgRight.append('path').attr('class', 'theory-line');
-            
-            // Y軸ラベル
-            svgLeft.append("text").attr("transform", "rotate(-90)").attr("y", -40).attr("x", -heightLeft/2)
-                .attr("text-anchor", "middle").attr("class", "axis-label").text("確率密度 (Density)");
-            svgRight.append("text").attr("transform", "rotate(-90)").attr("y", -40).attr("x", -heightRight/2)
-                .attr("text-anchor", "middle").attr("class", "axis-label").text("確率密度 (Density)");
+
+            // 元の平均（母平均）の基準線（右）
+            svgRight.append('line').attr('class', 'mu-line-right')
+                .attr('stroke', '#2563eb').attr('stroke-width', 1.6).attr('stroke-dasharray', '4 3');
+            svgRight.append('text').attr('class', 'mu-label-right')
+                .attr('fill', '#2563eb').attr('font-size', '11px').attr('font-weight', 'bold').attr('text-anchor', 'middle');
+
+            svgRight.append('text')
+                .attr('transform', 'rotate(-90)')
+                .attr('y', -16)
+                .attr('x', -heightRight / 2)
+                .attr('text-anchor', 'middle')
+                .attr('class', 'axis-label')
+                .text('出やすさ（山の高さ） →');
         }
 
         function handleResize() {
-            if (state.isAnimating) return; // アニメーション中はリサイズ無視
+            if (state.isPlaying || state.isSingleAnimating) return;
             setupCharts();
             updateAll();
         }
 
+        // --- 数値表示の更新 ---
+        function updateStatsDisplay() {
+            const dist = distributions[state.distType];
+            document.getElementById('pop-mu').textContent = dist.discrete ? dist.mu : dist.mu.toFixed(1);
+
+            const count = state.sampleMeans.length;
+            document.getElementById('stat-count').textContent = count.toLocaleString();
+            document.getElementById('btn-snapshot').disabled = count === 0;
+
+            if (count === 0) {
+                document.getElementById('sample-mean-val').textContent = '-';
+                document.getElementById('sample-sd-val').textContent = '-';
+            } else {
+                const meanOfMeans = state.sampleMeans.reduce((a, b) => a + b, 0) / count;
+                document.getElementById('sample-mean-val').textContent = meanOfMeans.toFixed(1);
+
+                if (count >= 2) {
+                    const variance = state.sampleMeans.reduce((acc, v) => acc + Math.pow(v - meanOfMeans, 2), 0) / (count - 1);
+                    document.getElementById('sample-sd-val').textContent = Math.sqrt(variance).toFixed(1);
+                } else {
+                    document.getElementById('sample-sd-val').textContent = '-';
+                }
+            }
+        }
+
+        // --- 元の分布の最大高さを取得 ---
+        function getPopulationMaxPdf() {
+            const dist = distributions[state.distType];
+            if (dist.discrete) {
+                return d3.max(d3.range(dist.domain[0], dist.domain[1] + 1, 1), x => dist.pdf(x)) || 0.2;
+            }
+            const step = (dist.domain[1] - dist.domain[0]) / 120;
+            return d3.max(d3.range(dist.domain[0], dist.domain[1] + step / 2, step), x => dist.pdf(x)) || 0.02;
+        }
+
+        // --- 右チャートのビン・高さ計算ヘルパー ---
+        function computeRightChartMetrics(meansArray) {
+            const dist = distributions[state.distType];
+            const xDomain = dist.domain;
+            const binWidth = (xDomain[1] - xDomain[0]) / state.bins;
+            const thresholds = d3.range(1, state.bins).map(i => xDomain[0] + i * binWidth);
+
+            const clampedMeans = meansArray.map(v => Math.min(xDomain[1] - 1e-9, Math.max(xDomain[0], v)));
+            const binGen = d3.bin().domain(xDomain).thresholds(thresholds);
+            const bins = binGen(clampedMeans);
+
+            const count = meansArray.length;
+            bins.forEach(b => {
+                b.density = count > 0 ? b.length / (count * binWidth) : 0;
+            });
+
+            const popPeak = getPopulationMaxPdf();
+            const maxDensity = d3.max(bins, d => d.density) || 0;
+            const basePeak = count === 0 ? popPeak : Math.max(maxDensity, popPeak * 0.9);
+            const yMax = basePeak * 1.18;
+
+            return { xDomain, bins, binWidth, theoreticalMu: dist.mu, yMax };
+        }
+
+        // --- 左グラフのシーソー支点＆サンプルマーカー描画 ---
+        function renderLastSampleMarkers(showBalanceBar = true) {
+            const markerGroup = svgLeft.select('.last-sample-markers');
+            markerGroup.selectAll('*').remove();
+
+            if (!state.lastDraw) return;
+
+            const { samples, mean } = state.lastDraw;
+            const clampedSamples = samples.map(v => Math.min(xScaleL.domain()[1], Math.max(xScaleL.domain()[0], v)));
+            const minX = xScaleL(d3.min(clampedSamples));
+            const maxX = xScaleL(d3.max(clampedSamples));
+            const mx = xScaleL(mean);
+            const barY = heightLeft - 11;
+
+            if (showBalanceBar && samples.length >= 2) {
+                markerGroup.append('line')
+                    .attr('x1', minX)
+                    .attr('x2', maxX)
+                    .attr('y1', barY)
+                    .attr('y2', barY)
+                    .attr('stroke', '#f59e0b')
+                    .attr('stroke-width', 2.5)
+                    .attr('stroke-linecap', 'round')
+                    .attr('opacity', 0.85);
+            }
+
+            clampedSamples.forEach(val => {
+                const cx = xScaleL(val);
+                markerGroup.append('polygon')
+                    .attr('points', `${cx},${barY - 1} ${cx - 4.5},${barY - 9} ${cx + 4.5},${barY - 9}`)
+                    .attr('fill', '#f59e0b')
+                    .attr('stroke', '#b45309')
+                    .attr('stroke-width', 0.8)
+                    .attr('opacity', 0.9);
+            });
+
+            if (showBalanceBar && samples.length >= 2) {
+                markerGroup.append('polygon')
+                    .attr('points', `${mx},${barY + 1} ${mx - 5.5},${heightLeft - 1} ${mx + 5.5},${heightLeft - 1}`)
+                    .attr('fill', '#c026d3');
+            }
+
+            markerGroup.append('polygon')
+                .attr('points', `${mx},${barY - 8} ${mx + 6.5},${barY} ${mx},${barY + 8} ${mx - 6.5},${barY}`)
+                .attr('fill', '#c026d3')
+                .attr('stroke', '#ffffff')
+                .attr('stroke-width', 1.5);
+
+            markerGroup.append('text')
+                .attr('x', mx)
+                .attr('y', barY - 13)
+                .attr('text-anchor', 'middle')
+                .attr('fill', '#a21caf')
+                .attr('font-size', '11px')
+                .attr('font-weight', 'bold')
+                .text(`平均 ${mean.toFixed(1)}`);
+        }
+
         // --- 描画更新処理 ---
         function updateAll() {
+            updateStatsDisplay();
             updateLeftChart();
-            updateRightChart();
+            updateRightChart(true);
         }
 
         function updateLeftChart() {
             const dist = distributions[state.distType];
             
-            // X軸スケールの更新
             xScaleL.domain(dist.domain);
-            svgLeft.select('.x-axis').transition().duration(300).call(d3.axisBottom(xScaleL));
+            svgLeft.select('.x-axis').transition().duration(250).call(d3.axisBottom(xScaleL).ticks(dist.discrete ? 8 : 5));
 
-            // X座標の配列を生成して曲線を引く
-            let data;
-            if (state.distType === 'poisson') {
-                data = d3.range(dist.domain[0], dist.domain[1] + 1, 1).map(x => ({ x: x, y: dist.pdf(x) }));
+            if (dist.discrete) {
+                const data = d3.range(dist.domain[0], dist.domain[1] + 1, 1).map(x => ({ x, y: dist.pdf(x) }));
+                const yMax = d3.max(data, d => d.y) * 1.22;
+                yScaleL.domain([0, yMax]);
+
+                svgLeft.select('.pop-area').attr('opacity', 0);
+                svgLeft.select('.pop-line').attr('opacity', 0);
+
+                const barWidth = Math.max(8, (widthLeft / (dist.domain[1] - dist.domain[0] + 1)) * 0.45);
+                const discreteBars = svgLeft.select('.discrete-group').selectAll('rect').data(data);
+
+                discreteBars.enter().append('rect')
+                    .attr('x', d => xScaleL(d.x) - barWidth / 2)
+                    .attr('width', barWidth)
+                    .attr('y', heightLeft)
+                    .attr('height', 0)
+                    .attr('rx', 2)
+                    .attr('fill', '#60a5fa')
+                    .attr('stroke', '#2563eb')
+                    .merge(discreteBars)
+                    .transition().duration(250)
+                    .attr('x', d => xScaleL(d.x) - barWidth / 2)
+                    .attr('width', barWidth)
+                    .attr('y', d => yScaleL(d.y))
+                    .attr('height', d => heightLeft - yScaleL(d.y));
+
+                discreteBars.exit().remove();
             } else {
-                const step = (dist.domain[1] - dist.domain[0]) / 100;
-                data = d3.range(dist.domain[0], dist.domain[1] + step, step).map(x => ({ x: x, y: dist.pdf(x) }));
+                svgLeft.select('.discrete-group').selectAll('*').remove();
+
+                const step = (dist.domain[1] - dist.domain[0]) / 120;
+                const data = d3.range(dist.domain[0], dist.domain[1] + step / 2, step).map(x => ({ x, y: dist.pdf(x) }));
+                const yMax = d3.max(data, d => d.y) * 1.18;
+                yScaleL.domain([0, yMax]);
+
+                const area = d3.area()
+                    .x(d => xScaleL(d.x))
+                    .y0(heightLeft)
+                    .y1(d => yScaleL(d.y))
+                    .curve(d3.curveMonotoneX);
+
+                const line = d3.line()
+                    .x(d => xScaleL(d.x))
+                    .y(d => yScaleL(d.y))
+                    .curve(d3.curveMonotoneX);
+
+                svgLeft.select('.pop-area')
+                    .datum(data)
+                    .transition().duration(250)
+                    .attr('d', area)
+                    .attr('fill', '#bfdbfe')
+                    .attr('opacity', 0.55);
+
+                svgLeft.select('.pop-line')
+                    .datum(data)
+                    .transition().duration(250)
+                    .attr('d', line)
+                    .attr('fill', 'none')
+                    .attr('stroke', '#3b82f6')
+                    .attr('stroke-width', 2.2)
+                    .attr('opacity', 1);
             }
-            const yMax = d3.max(data, d => d.y) * 1.1;
-            
-            yScaleL.domain([0, yMax]);
-            svgLeft.select('.y-axis').transition().duration(300).call(d3.axisLeft(yScaleL).ticks(5));
 
-            const area = d3.area()
-                .x(d => xScaleL(d.x))
-                .y0(heightLeft)
-                .y1(d => yScaleL(d.y))
-                .curve(d3.curveMonotoneX);
+            const muX = xScaleL(dist.mu);
+            svgLeft.select('.mu-line-left')
+                .transition().duration(250)
+                .attr('x1', muX).attr('x2', muX)
+                .attr('y1', 0).attr('y2', heightLeft);
 
-            const line = d3.line()
-                .x(d => xScaleL(d.x))
-                .y(d => yScaleL(d.y))
-                .curve(d3.curveMonotoneX);
+            svgLeft.select('.mu-label-left')
+                .transition().duration(250)
+                .attr('x', muX)
+                .attr('y', -8)
+                .text(`元の平均（母平均）= ${dist.mu}`);
 
-            svgLeft.select('.pop-area')
-                .datum(data)
-                .transition().duration(300)
-                .attr('d', area)
-                .attr('fill', '#bfdbfe') // blue-200
-                .attr('opacity', 0.5);
-
-            svgLeft.select('.pop-line')
-                .datum(data)
-                .transition().duration(300)
-                .attr('d', line)
-                .attr('fill', 'none')
-                .attr('stroke', '#3b82f6') // blue-500
-                .attr('stroke-width', 2);
+            renderLastSampleMarkers(true);
         }
 
         function updateRightChart(animateBars = true) {
             const dist = distributions[state.distType];
-            const theoreticalMu = dist.mu;
-            const theoreticalSigma = dist.sigma / Math.sqrt(state.n);
+            const metrics = computeRightChartMetrics(state.sampleMeans);
+            const { xDomain, bins, theoreticalMu, yMax } = metrics;
 
-            // X軸スケールの更新
-            xScaleR.domain(dist.domain);
-            svgRight.select('.x-axis').transition().duration(animateBars ? 200 : 0).call(d3.axisBottom(xScaleR));
-
-            // ヒストグラム用のビン生成
-            const binGen = d3.bin().domain(dist.domain).thresholds(state.bins);
-            const bins = binGen(state.sampleMeans);
-            const binWidth = (dist.domain[1] - dist.domain[0]) / state.bins;
-
-            // 確率密度の計算: (ビンの度数) / (全データ数 * ビン幅)
-            const count = state.sampleMeans.length;
-            bins.forEach(b => {
-                b.density = count > 0 ? b.length / (count * binWidth) : 0;
-            });
-
-            // 理論曲線のピーク
-            const theoryPeak = 1 / (theoreticalSigma * Math.sqrt(2 * Math.PI));
-            // Y軸の最大値 (理論値か実際のデータか大きい方)
-            const maxDensity = d3.max(bins, d => d.density);
-            const yMax = Math.max(theoryPeak, maxDensity || 0) * 1.1;
-
+            xScaleR.domain(xDomain);
+            svgRight.select('.x-axis').transition().duration(animateBars ? 140 : 0).call(d3.axisBottom(xScaleR).ticks(dist.discrete ? 8 : 5));
             yScaleR.domain([0, yMax]);
-            svgRight.select('.y-axis').transition().duration(animateBars ? 200 : 0).call(d3.axisLeft(yScaleR).ticks(5));
 
-            // バーの描画
+            // 元のデータの形（ゴースト曲線：n > 1 のときに薄く表示）
+            const showGhost = state.n > 1;
+            document.getElementById('legend-ghost').style.opacity = showGhost ? '1' : '0.35';
+
+            if (showGhost) {
+                const ghostData = dist.discrete
+                    ? d3.range(dist.domain[0], dist.domain[1] + 1, 1).map(x => ({ x, y: dist.pdf(x) }))
+                    : d3.range(dist.domain[0], dist.domain[1] + 0.1, (dist.domain[1] - dist.domain[0]) / 100).map(x => ({ x, y: dist.pdf(x) }));
+
+                const ghostLine = d3.line()
+                    .x(d => xScaleR(d.x))
+                    .y(d => yScaleR(Math.min(yMax, d.y)))
+                    .curve(d3.curveMonotoneX);
+
+                svgRight.select('.ghost-pop-line')
+                    .datum(ghostData)
+                    .transition().duration(animateBars ? 140 : 0)
+                    .attr('d', ghostLine)
+                    .attr('fill', 'none')
+                    .attr('stroke', '#94a3b8')
+                    .attr('stroke-width', 1.8)
+                    .attr('stroke-dasharray', '3 3')
+                    .attr('opacity', 0.8);
+            } else {
+                svgRight.select('.ghost-pop-line').attr('opacity', 0);
+            }
+
+            // ヒストグラムのバー描画
             const bars = svgRight.select('.bars-group').selectAll('rect').data(bins);
             
             bars.enter().append('rect')
                 .attr('x', d => xScaleR(d.x0))
-                .attr('width', d => Math.max(0, xScaleR(d.x1) - xScaleR(d.x0) - 1))
+                .attr('width', d => Math.max(1, xScaleR(d.x1) - xScaleR(d.x0) - 0.8))
                 .attr('y', heightRight)
                 .attr('height', 0)
-                .attr('fill', '#10b981') // emerald-500
-                .attr('opacity', 0.8)
+                .attr('fill', '#10b981')
+                .attr('opacity', 0.82)
                 .merge(bars)
-                .transition().duration(animateBars ? 200 : 0)
+                .transition().duration(animateBars ? 120 : 0)
                 .attr('x', d => xScaleR(d.x0))
-                .attr('width', d => Math.max(0, xScaleR(d.x1) - xScaleR(d.x0) - 1))
+                .attr('width', d => Math.max(1, xScaleR(d.x1) - xScaleR(d.x0) - 0.8))
                 .attr('y', d => yScaleR(d.density))
                 .attr('height', d => heightRight - yScaleR(d.density));
 
             bars.exit().remove();
 
-            // 理論上の正規分布曲線の描画
-            const stepR = (dist.domain[1] - dist.domain[0]) / 100;
-            const theoryData = d3.range(dist.domain[0], dist.domain[1] + stepR, stepR).map(x => {
-                const factor = 1 / (theoreticalSigma * Math.sqrt(2 * Math.PI));
-                const y = factor * Math.exp(-Math.pow(x - theoreticalMu, 2) / (2 * theoreticalSigma * theoreticalSigma));
-                return { x, y };
-            });
+            // 元の平均（母平均）の基準線（右）
+            const muX = xScaleR(theoreticalMu);
+            svgRight.select('.mu-line-right')
+                .transition().duration(animateBars ? 140 : 0)
+                .attr('x1', muX).attr('x2', muX)
+                .attr('y1', 0).attr('y2', heightRight);
 
-            const theoryLine = d3.line()
-                .x(d => xScaleR(d.x))
-                .y(d => yScaleR(d.y))
-                .curve(d3.curveMonotoneX);
+            svgRight.select('.mu-label-right')
+                .transition().duration(animateBars ? 140 : 0)
+                .attr('x', muX)
+                .attr('y', -8)
+                .text(`元の平均（母平均）= ${theoreticalMu}`);
+        }
 
-            svgRight.select('.theory-line')
-                .datum(theoryData)
-                .transition().duration(300)
-                .attr('d', theoryLine)
-                .attr('fill', 'none')
-                .attr('stroke', '#ef4444') // red-500
-                .attr('stroke-width', 2)
-                .attr('stroke-dasharray', '4 4');
+        // --- スクロール耐性のある相対座標計算 ---
+        function getRelativeCoords(svgNode, margin, xScale, yScale, x, y) {
+            const mainRect = document.getElementById('app-main').getBoundingClientRect();
+            const svgRect = svgNode.getBoundingClientRect();
+            return {
+                x: (svgRect.left - mainRect.left) + margin.left + xScale(x),
+                y: (svgRect.top - mainRect.top) + margin.top + yScale(y)
+            };
         }
 
         // --- アニメーションとサンプリング ---
         const wait = ms => new Promise(r => setTimeout(r, ms));
 
-        function getScreenCoords(svgNode, margin, xScale, yScale, x, y) {
-            const rect = svgNode.getBoundingClientRect();
-            return {
-                x: rect.left + margin.left + xScale(x),
-                y: rect.top + margin.top + yScale(y)
-            };
-        }
+        async function runAnimatedDraw(maxTimes) {
+            const token = ++state.animationToken;
+            const isSingle = maxTimes === 1;
 
-        async function drawSamplesAnimated(times) {
-            setButtonsState(true);
+            if (isSingle) {
+                state.isSingleAnimating = true;
+                document.getElementById('btn-draw-1').disabled = true;
+            }
+
+            // 1回抽出はじっくり観察、連続抽出は1回あたり300msのリズムで実行
+            const tDrop = isSingle ? 350 : 90;
+            const tCondense = isSingle ? 320 : 80;
+            const tFly = isSingle ? 460 : 100;
+            const tFade = isSingle ? 80 : 15;
+
+            const mainContainer = document.getElementById('app-main');
             const dist = distributions[state.distType];
-            const speedFactor = times > 1 ? 4 : 1; // 10回時は高速化
+            let countDone = 0;
 
-            for (let i = 0; i < times; i++) {
-                // 1. サンプル抽出
+            while (countDone < maxTimes) {
+                if (token !== state.animationToken) return;
+                if (!isSingle && !state.isPlaying) return;
+
+                const cycleStart = performance.now();
+
+                // 1. サンプル抽出と平均の計算
                 const samples = [];
-                for(let j=0; j<state.n; j++) samples.push(dist.gen());
-                const mean = samples.reduce((a,b)=>a+b, 0) / state.n;
+                for (let j = 0; j < state.n; j++) samples.push(dist.gen());
+                const mean = samples.reduce((a, b) => a + b, 0) / state.n;
 
-                // DOMノード取得（座標計算用）
                 const svgL = document.querySelector('#chart-left svg');
                 const svgR = document.querySelector('#chart-right svg');
 
-                // 2. 左グラフ上にドットを出現させる (描画負荷を考慮し最大50個に制限)
+                // 2. 左グラフ上にドットを落下させる
                 const dots = [];
-                const displaySamples = samples.length > 50 ? samples.slice(0, 50) : samples;
-                displaySamples.forEach(val => {
+                samples.forEach(val => {
+                    const clampedVal = Math.min(dist.domain[1], Math.max(dist.domain[0], val));
                     const dot = document.createElement('div');
                     dot.className = 'anim-dot bg-amber-400 border border-amber-600 shadow-sm';
-                    dot.style.width = '12px';
-                    dot.style.height = '12px';
+                    dot.style.width = '11px';
+                    dot.style.height = '11px';
                     
-                    // 初期位置（上部）
-                    const startPos = getScreenCoords(svgL, margin, xScaleL, yScaleL, val, yScaleL.domain()[1]);
-                    // 目標位置（PDF曲線の下のランダムな高さ）
-                    const targetYVal = Math.random() * dist.pdf(val);
-                    const endPos = getScreenCoords(svgL, margin, xScaleL, yScaleL, val, targetYVal);
+                    const startPos = getRelativeCoords(svgL, margin, xScaleL, yScaleL, clampedVal, yScaleL.domain()[1]);
+                    const targetYVal = Math.random() * dist.pdf(clampedVal);
+                    const endPos = getRelativeCoords(svgL, margin, xScaleL, yScaleL, clampedVal, targetYVal);
 
                     dot.style.left = startPos.x + 'px';
                     dot.style.top = startPos.y + 'px';
-                    dot.style.transition = `top ${400/speedFactor}ms cubic-bezier(0.25, 0.46, 0.45, 0.94), left ${400/speedFactor}ms linear, transform ${400/speedFactor}ms, opacity 200ms`;
+                    dot.style.transition = `top ${tDrop}ms cubic-bezier(0.25, 0.46, 0.45, 0.94), left ${tDrop}ms linear, transform ${tDrop}ms, opacity ${tCondense}ms`;
                     
-                    document.body.appendChild(dot);
-                    dots.push({ el: dot, val: val, endPos });
+                    mainContainer.appendChild(dot);
+                    dots.push({ el: dot, endPos });
                 });
 
-                // リフロー強制
-                void document.body.offsetHeight;
+                void mainContainer.offsetHeight;
 
-                // 落下アニメーション
                 dots.forEach(d => {
                     d.el.style.top = d.endPos.y + 'px';
                 });
-                await wait(500 / speedFactor);
+                await wait(tDrop + (isSingle ? 40 : 5));
+                if (token !== state.animationToken) return;
 
-                // 3. ドットが平均値の場所に集まる
-                const meanPosL = getScreenCoords(svgL, margin, xScaleL, yScaleL, mean, 0); // 下部
+                // 3. シーソーの横棒と支点（▲）を表示
+                state.lastDraw = { samples, mean };
+                renderLastSampleMarkers(true);
+
+                if (isSingle && state.n >= 2) {
+                    await wait(300);
+                    if (token !== state.animationToken) return;
+                }
+
+                // 4. ドットがシーソーの支点（今回の平均）に集まる
+                const barYData = yScaleL.invert(heightLeft - 11);
+                const meanPosL = getRelativeCoords(svgL, margin, xScaleL, yScaleL, mean, barYData);
                 dots.forEach(d => {
                     d.el.style.left = meanPosL.x + 'px';
                     d.el.style.top = meanPosL.y + 'px';
-                    d.el.style.transform = 'translate(-50%, -50%) scale(0.5)';
-                    d.el.style.opacity = '0.5';
+                    d.el.style.transform = 'translate(-50%, -50%) scale(0.45)';
+                    d.el.style.opacity = '0.45';
                 });
-                await wait(400 / speedFactor);
+                await wait(tCondense);
+                if (token !== state.animationToken) return;
 
-                // ドットを消去し、1つの「平均ドット」を生成
                 dots.forEach(d => d.el.remove());
 
+                // 5. 「今回の平均ドット（紫）」を生成して右グラフへ飛ばす
                 const meanDot = document.createElement('div');
                 meanDot.className = 'anim-dot bg-fuchsia-600 border-2 border-white shadow-md';
-                meanDot.style.width = '16px';
-                meanDot.style.height = '16px';
+                meanDot.style.width = '15px';
+                meanDot.style.height = '15px';
                 meanDot.style.left = meanPosL.x + 'px';
                 meanDot.style.top = meanPosL.y + 'px';
-                meanDot.style.transition = `top ${600/speedFactor}ms ease-in-out, left ${600/speedFactor}ms ease-in-out, transform 200ms`;
-                document.body.appendChild(meanDot);
+                meanDot.style.transition = `top ${tFly}ms ease-in-out, left ${tFly}ms ease-in-out, transform ${tFade}ms, opacity ${tFade}ms`;
+                mainContainer.appendChild(meanDot);
 
-                await wait(50 / speedFactor); // 少し待つ
+                if (isSingle) await wait(20);
+                if (token !== state.animationToken) return;
 
-                // 4. 右グラフの該当するビンへ飛んでいく
-                // 一旦配列に追加して、そのあとの密度を計算してY座標を決定する
                 state.sampleMeans.push(mean);
-                document.getElementById('stat-count').textContent = state.sampleMeans.length;
+                updateStatsDisplay();
 
-                // 仮想的にビン計算をして、目標の高さを出す
-                const binGen = d3.bin().domain(dist.domain).thresholds(state.bins);
-                const currentBins = binGen(state.sampleMeans);
-                const targetBin = currentBins.find(b => mean >= b.x0 && mean <= b.x1) || currentBins[0];
-                const binWidth = (dist.domain[1] - dist.domain[0]) / state.bins;
-                const newDensity = targetBin.length / (state.sampleMeans.length * binWidth);
-                
-                // Yスケールが拡張される可能性を考慮
-                const theoryPeak = 1 / ((dist.sigma / Math.sqrt(state.n)) * Math.sqrt(2 * Math.PI));
-                const currentMaxDensity = d3.max(currentBins, d => d.length / (state.sampleMeans.length * (1/state.bins)));
-                const tempYMax = Math.max(theoryPeak, currentMaxDensity) * 1.1;
-                yScaleR.domain([0, tempYMax]);
+                const nextMetrics = computeRightChartMetrics(state.sampleMeans);
+                xScaleR.domain(nextMetrics.xDomain);
+                yScaleR.domain([0, nextMetrics.yMax]);
 
+                const clampedMean = Math.min(nextMetrics.xDomain[1] - 1e-9, Math.max(nextMetrics.xDomain[0], mean));
+                const targetBin = nextMetrics.bins.find(b => clampedMean >= b.x0 && clampedMean <= b.x1) || nextMetrics.bins[0];
                 const binCenterX = (targetBin.x0 + targetBin.x1) / 2;
-                const meanPosR = getScreenCoords(svgR, margin, xScaleR, yScaleR, binCenterX, newDensity);
+                const meanPosR = getRelativeCoords(svgR, margin, xScaleR, yScaleR, binCenterX, targetBin.density);
 
                 meanDot.style.left = meanPosR.x + 'px';
                 meanDot.style.top = meanPosR.y + 'px';
 
-                await wait(600 / speedFactor);
+                await wait(tFly);
+                if (token !== state.animationToken) return;
 
-                // 5. 到着後、ドットを消してグラフを更新
-                meanDot.style.transform = 'translate(-50%, -50%) scale(1.5)';
+                // 6. 到着後、右グラフを更新
+                meanDot.style.transform = 'translate(-50%, -50%) scale(1.35)';
                 meanDot.style.opacity = '0';
-                await wait(100 / speedFactor);
+                await wait(tFade);
                 meanDot.remove();
 
-                updateRightChart(true); // バーのアニメーションあり
+                updateRightChart(true);
+                countDone++;
+
+                // 連続抽出時は1サイクルが300ms間隔になるよう調整
+                if (!isSingle && countDone < maxTimes) {
+                    const elapsed = performance.now() - cycleStart;
+                    const remaining = 300 - elapsed;
+                    if (remaining > 0) {
+                        await wait(remaining);
+                    }
+                }
             }
-            setButtonsState(false);
+
+            if (token === state.animationToken) {
+                if (isSingle) {
+                    state.isSingleAnimating = false;
+                    document.getElementById('btn-draw-1').disabled = false;
+                } else {
+                    stopContinuousPlay();
+                }
+            }
         }
 
-        // 一瞬で大量に計算する処理（アニメーションなし）
-        function drawSamplesInstant(times) {
+        // --- スナップショット比較メモ機能 ---
+        function saveSnapshot() {
+            if (state.sampleMeans.length === 0) return;
+
             const dist = distributions[state.distType];
-            for (let i = 0; i < times; i++) {
-                let sum = 0;
-                for(let j=0; j<state.n; j++) sum += dist.gen();
-                state.sampleMeans.push(sum / state.n);
+            const metrics = computeRightChartMetrics(state.sampleMeans);
+            const count = state.sampleMeans.length;
+            const meanOfMeans = state.sampleMeans.reduce((a, b) => a + b, 0) / count;
+            const sd = count >= 2
+                ? Math.sqrt(state.sampleMeans.reduce((acc, v) => acc + Math.pow(v - meanOfMeans, 2), 0) / (count - 1))
+                : 0;
+
+            const snap = {
+                id: Date.now() + Math.random(),
+                distName: dist.shortName,
+                n: state.n,
+                count,
+                mean: meanOfMeans,
+                sd,
+                metrics: {
+                    xDomain: [...metrics.xDomain],
+                    yMax: metrics.yMax,
+                    bins: metrics.bins.map(b => ({ x0: b.x0, x1: b.x1, density: b.density }))
+                }
+            };
+
+            if (state.snapshots.length >= 4) {
+                state.snapshots.shift();
             }
-            document.getElementById('stat-count').textContent = state.sampleMeans.length;
-            updateRightChart(false); // 即座に更新
+            state.snapshots.push(snap);
+            renderSnapshots();
         }
 
-        // 起動
-        window.onload = init;
+        function renderSnapshots() {
+            const section = document.getElementById('snapshots-section');
+            const grid = document.getElementById('snapshots-grid');
 
+            if (state.snapshots.length === 0) {
+                section.classList.add('hidden');
+                return;
+            }
+
+            section.classList.remove('hidden');
+            grid.innerHTML = '';
+
+            state.snapshots.forEach(snap => {
+                const card = document.createElement('div');
+                card.className = 'border border-slate-200 rounded-lg p-3 bg-slate-50/70 flex flex-col gap-1.5 relative';
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-1">
+                        <span class="text-xs font-bold text-slate-800 truncate">${snap.distName} <span class="text-blue-600">(${snap.n}個)</span></span>
+                        <button data-id="${snap.id}" class="btn-del-snap text-slate-400 hover:text-red-600 text-xs font-bold px-1 shrink-0" title="削除">✕</button>
+                    </div>
+                    <div class="text-[11px] text-slate-600 flex justify-between">
+                        <span>実験: ${snap.count.toLocaleString()}回</span>
+                        <span>真ん中: <b>${snap.mean.toFixed(1)}</b> / 散らばり: <b>${snap.sd.toFixed(1)}</b></span>
+                    </div>
+                    <div id="snap-chart-${Math.floor(snap.id)}" class="w-full h-[105px] bg-white rounded border border-slate-100"></div>
+                `;
+
+                grid.appendChild(card);
+
+                card.querySelector('.btn-del-snap').addEventListener('click', () => {
+                    state.snapshots = state.snapshots.filter(s => s.id !== snap.id);
+                    renderSnapshots();
+                });
+
+                const container = card.querySelector(`#snap-chart-${Math.floor(snap.id)}`);
+                const m = { top: 8, right: 8, bottom: 18, left: 8 };
+                const w = Math.max(150, container.clientWidth - m.left - m.right);
+                const h = 105 - m.top - m.bottom;
+
+                const svg = d3.select(container).append('svg')
+                    .attr('width', w + m.left + m.right)
+                    .attr('height', h + m.top + m.bottom)
+                    .append('g')
+                    .attr('transform', `translate(${m.left},${m.top})`);
+
+                const xS = d3.scaleLinear().domain(snap.metrics.xDomain).range([0, w]);
+                const yS = d3.scaleLinear().domain([0, snap.metrics.yMax]).range([h, 0]);
+
+                svg.append('g').attr('class', 'axis')
+                    .attr('transform', `translate(0,${h})`)
+                    .call(d3.axisBottom(xS).ticks(4).tickSize(3))
+                    .selectAll('text').style('font-size', '9px');
+
+                svg.selectAll('rect')
+                    .data(snap.metrics.bins)
+                    .enter().append('rect')
+                    .attr('x', d => xS(d.x0))
+                    .attr('width', d => Math.max(1, xS(d.x1) - xS(d.x0) - 0.5))
+                    .attr('y', d => yS(d.density))
+                    .attr('height', d => h - yS(d.density))
+                    .attr('fill', '#10b981')
+                    .attr('opacity', 0.82);
+            });
+        }
+
+        window.onload = init;
     </script>
 </body>
 </html>
